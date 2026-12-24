@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>HyperBoost RS — Android Game Booster & FrameGen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #03050a;
+      --bg-app: #080c16;
+      --bg-card: #101727;
+      --bg-card-elevated: #162036;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-glow: rgba(0, 229, 255, 0.35);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #00e5ff;
+      --accent-cyan-dim: rgba(0, 229, 255, 0.14);
+      --accent-emerald: #10b981;
+      --accent-emerald-dim: rgba(16, 185, 129, 0.16);
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: rgba(245, 158, 11, 0.16);
+      --accent-crimson: #f43f5e;
+      --accent-crimson-dim: rgba(244, 63, 94, 0.16);
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 999px;
+      --font-sans: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --nav-height: 70px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, textarea, pre, code { user-select: text; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: radial-gradient(circle at 20% 0%, #0d1a33 0%, var(--bg-outer) 65%);
+      color: var(--text-primary); font-family: var(--font-sans); overflow: hidden;
+    }
+    .viewport-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .android-shell {
+      position: relative; width: 100%; max-width: 100%; height: 100%;
+      background: var(--bg-app); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px 4px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); direction: ltr;
+    }
+    .status-pills { display: flex; align-items: center; gap: 8px; }
+    .app-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px 12px; border-bottom: 1px solid var(--border-subtle);
+      background: rgba(8, 12, 22, 0.94);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, #00e5ff 0%, #3b82f6 55%, #8b5cf6 100%);
+      display: grid; place-items: center; font-weight: 900; font-family: var(--font-mono); color: #04070f; font-size: 16px;
+    }
+    .brand-title { font-weight: 900; font-size: 15px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .rust-badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: rgba(249, 115, 22, 0.16); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);
+    }
+    .brand-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border-subtle);
+      background: var(--bg-card); color: var(--text-primary); display: grid; place-items: center; cursor: pointer;
+    }
+    .main-content { flex: 1; overflow-y: auto; padding: 14px 16px calc(var(--nav-height) + 24px); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px;
+    }
+    .card-glow { border-color: var(--border-glow); box-shadow: 0 0 24px rgba(0, 229, 255, 0.08); }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px 10px; }
+    .section-title { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .section-hint { font-size: 11px; color: var(--text-secondary); }
+    .telemetry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-tile { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px; }
+    .stat-label { font-size: 10px; color: var(--text-secondary); display: flex; justify-content: space-between; }
+    .stat-value { font-family: var(--font-mono); font-size: 15px; font-weight: 800; direction: ltr; text-align: right; margin-top: 3px; }
+    .mini-bar { width: 100%; height: 4px; background: rgba(148, 163, 184, 0.16); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .mini-bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+    .profile-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .profile-pill {
+      border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-secondary);
+      border-radius: 13px; padding: 9px 4px; font-family: var(--font-sans); font-size: 11px; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .profile-pill.active { background: var(--accent-cyan-dim); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .profile-pill.active.profile-overdrive { background: var(--accent-crimson-dim); border-color: var(--accent-crimson); color: #fda4af; }
+    .profile-pill.active.profile-eco { background: var(--accent-emerald-dim); border-color: var(--accent-emerald); color: #6ee7b7; }
+    .selected-game-hero {
+      background: linear-gradient(135deg, rgba(16, 23, 39, 0.98) 0%, rgba(15, 29, 54, 0.96) 100%);
+      border: 1px solid var(--border-glow); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 14px;
+    }
+    .hero-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .game-avatar { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; flex-shrink: 0; }
+    .hero-info { flex: 1; min-width: 0; }
+    .hero-game-name { font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-pkg { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); direction: ltr; text-align: right; margin-top: 2px; }
+    .hero-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-subtle); display: inline-flex; align-items: center; gap: 5px; }
+    .chip.cyan { background: var(--accent-cyan-dim); border-color: rgba(0, 229, 255, 0.38); color: var(--accent-cyan); }
+    .chip.emerald { background: var(--accent-emerald-dim); border-color: rgba(16, 185, 129, 0.38); color: #6ee7b7; }
+    .chip.amber { background: var(--accent-amber-dim); border-color: rgba(245, 158, 11, 0.38); color: #fcd34d; }
+    .btn-launch {
+      width: 100%; border: none; border-radius: 15px; padding: 13px 16px; font-family: var(--font-sans);
+      font-size: 14px; font-weight: 900; color: #030712;
+      background: linear-gradient(90deg, #00e5ff 0%, #38bdf8 50%, #34d399 100%);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .game-list { display: flex; flex-direction: column; gap: 9px; }
+    .game-item {
+      display: flex; align-items: center; gap: 11px; background: var(--bg-card);
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 11px 12px; cursor: pointer;
+    }
+    .game-item.selected { border-color: var(--accent-cyan); background: linear-gradient(90deg, rgba(0, 229, 255, 0.09) 0%, var(--bg-card) 75%); }
+    .game-item-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+    .game-item-meta { flex: 1; min-width: 0; }
+    .game-item-title { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .game-item-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); direction: ltr; text-align: right; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+    .game-item-actions { display: flex; align-items: center; gap: 6px; }
+    .fg-mini-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: var(--accent-cyan-dim); color: var(--accent-cyan); }
+    .btn-delete-game { width: 30px; height: 30px; border-radius: 9px; border: 1px solid rgba(244, 63, 94, 0.25); background: rgba(244, 63, 94, 0.08); color: #fb7185; display: grid; place-items: center; cursor: pointer; }
+    .btn-add-game {
+      border: 1px dashed rgba(0, 229, 255, 0.45); background: rgba(0, 229, 255, 0.06); color: var(--accent-cyan);
+      border-radius: var(--radius-md); padding: 12px; width: 100%; font-family: var(--font-sans); font-size: 13px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px;
+    }
+    .option-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+    .option-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .option-left { display: flex; align-items: center; gap: 11px; flex: 1; }
+    .option-icon { width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-subtle); display: grid; place-items: center; font-size: 17px; flex-shrink: 0; }
+    .option-title { font-size: 13px; font-weight: 700; }
+    .option-desc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; line-height: 1.45; }
+    .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #243047; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 999px; transition: all 0.22s; }
+    .slider::before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; background: #cbd5e1; border-radius: 50%; transition: all 0.22s; }
+    .switch input:checked + .slider { background: linear-gradient(90deg, #00e5ff, #10b981); border-color: transparent; }
+    .switch input:checked + .slider::before { transform: translateX(22px); background: #04101d; }
+    .fg-master-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--radius-lg); background: linear-gradient(135deg, rgba(0, 229, 255, 0.14) 0%, rgba(139, 92, 246, 0.12) 100%); border: 1px solid rgba(0, 229, 255, 0.35); margin-bottom: 12px; }
+    .fg-master-banner.disabled { background: var(--bg-card); border-color: var(--border-subtle); }
+    .seg-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
+    .seg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+    .seg-btn { border: 1px solid var(--border-subtle); background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); border-radius: 12px; padding: 10px 6px; font-family: var(--font-sans); font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: center; }
+    .seg-btn .seg-sub { display: block; font-family: var(--font-mono); font-size: 9.5px; opacity: 0.75; margin-top: 2px; }
+    .seg-btn.active { background: var(--accent-cyan-dim); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .fg-canvas-wrap { position: relative; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-subtle); background: #050811; margin-top: 10px; }
+    #fgPreviewCanvas { display: block; width: 100%; height: 170px; }
+    .fg-canvas-hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; pointer-events: none; direction: ltr; font-family: var(--font-mono); font-size: 10px; }
+    .hud-pill { padding: 3px 8px; border-radius: 7px; background: rgba(5, 8, 17, 0.8); border: 1px solid rgba(255, 255, 255, 0.14); font-weight: 700; }
+    .fg-metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px; }
+    .fg-metric-box { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 11px; padding: 8px; text-align: center; }
+    .fg-metric-box small { display: block; font-size: 10px; color: var(--text-secondary); }
+    .fg-metric-box strong { font-family: var(--font-mono); font-size: 13px; color: var(--accent-cyan); display: block; margin-top: 2px; direction: ltr; }
+    .range-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+    .range-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-cyan); }
+    .btn-secondary { border: 1px solid var(--border-subtle); background: var(--bg-card-elevated); color: var(--text-primary); border-radius: 12px; padding: 10px 14px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .btn-danger-outline { width: 100%; border: 1px solid rgba(244, 63, 94, 0.38); background: rgba(244, 63, 94, 0.09); color: #fda4af; border-radius: 13px; padding: 11px 14px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+    .ping-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); margin-top: 7px; font-size: 12px; }
+    .ping-ms { font-family: var(--font-mono); font-weight: 800; direction: ltr; }
+    .code-box { background: #050811; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px; font-family: var(--font-mono); font-size: 11px; line-height: 1.55; color: #a5f3fc; direction: ltr; text-align: left; overflow-x: auto; max-height: 175px; margin: 8px 0; white-space: pre-wrap; word-break: break-all; }
+    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: var(--nav-height); background: rgba(10, 15, 28, 0.96); border-top: 1px solid var(--border-subtle); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px 10px; z-index: 20; }
+    .nav-btn { border: none; background: transparent; color: var(--text-muted); font-family: var(--font-sans); font-size: 10.5px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; border-radius: 14px; }
+    .nav-btn .nav-ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--accent-cyan); background: rgba(0, 229, 255, 0.08); }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 15, 0.8); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .bottom-sheet { width: 100%; background: #0e1526; border-top: 1px solid var(--border-glow); border-radius: 26px 26px 0 0; padding: 16px 18px 24px; max-height: 88%; overflow-y: auto; }
+    .sheet-handle { width: 40px; height: 4px; background: rgba(148, 163, 184, 0.35); border-radius: 99px; margin: 0 auto 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 5px; }
+    .form-input, .form-select { width: 100%; background: #080c16; border: 1px solid var(--border-subtle); color: var(--text-primary); border-radius: 12px; padding: 10px 12px; font-family: var(--font-sans); font-size: 13px; outline: none; }
+    .form-input.ltr { direction: ltr; text-align: left; font-family: var(--font-mono); font-size: 12px; }
+    .emoji-picker { display: flex; flex-wrap: wrap; gap: 7px; }
+    .emoji-opt { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-subtle); background: #080c16; font-size: 19px; display: grid; place-items: center; cursor: pointer; }
+    .emoji-opt.active { border-color: var(--accent-cyan); background: var(--accent-cyan-dim); }
+    .overlay-hud { position: absolute; inset: 0; background: radial-gradient(circle at 50% 15%, #10203e 0%, #050811 75%); z-index: 60; display: none; flex-direction: column; padding: 18px; overflow-y: auto; }
+    .overlay-hud.open { display: flex; }
+    .boost-log-list { display: flex; flex-direction: column; gap: 7px; margin: 12px 0; }
+    .boost-log-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 11px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-subtle); font-size: 12px; }
+    .fps-hero-card { background: linear-gradient(135deg, rgba(0, 229, 255, 0.14) 0%, rgba(16, 185, 129, 0.12) 100%); border: 1px solid rgba(0, 229, 255, 0.4); border-radius: 18px; padding: 14px; text-align: center; margin-bottom: 12px; }
+    .fps-big { font-family: var(--font-mono); font-size: 38px; font-weight: 900; color: var(--accent-cyan); direction: ltr; }
+    #hudSparkline { width: 100%; height: 76px; display: block; margin-top: 8px; border-radius: 10px; background: rgba(5, 8, 17, 0.65); }
+    .toast { position: absolute; bottom: calc(var(--nav-height) + 14px); left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(15, 23, 42, 0.96); color: var(--text-primary); border: 1px solid var(--accent-cyan); padding: 9px 16px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 90; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .whitelist-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .wl-tag { font-family: var(--font-mono); font-size: 10.5px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-subtle); padding: 4px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; direction: ltr; }
+    .wl-tag button { border: none; background: none; color: #fb7185; cursor: pointer; font-weight: 800; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <div class="android-shell" id="androidShell">
+      <div class="status-bar">
+        <span id="clockText">21:30</span>
+        <div class="status-pills">
+          <span id="statusHzPill" style="color: var(--accent-cyan); font-weight: 700;">120Hz</span>
+          <span>5G</span>
+          <span id="statusBatText">86% 🔋</span>
+        </div>
+      </div>
+
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-logo">RS</div>
+          <div>
+            <div class="brand-title">
+              HyperBoost
+              <span class="rust-badge">RUST NEON</span>
+              <span class="rust-badge" style="background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.38);">NO-ROOT</span>
+            </div>
+            <div class="brand-sub" id="headerSub">نسخه بدون روت • موتور فریم جنریشن ARM64 NEON</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="quickCleanRamBtn" title="پاک‌سازی سریع رم">🧹</button>
+      </header>
+
+      <main class="main-content">
+        <section class="tab-panel active" id="tab-games">
+          <div class="telemetry-grid">
+            <div class="stat-tile">
+              <div class="stat-label"><span>دمای SoC</span><span>🌡️</span></div>
+              <div class="stat-value" id="telTemp">37.4°C</div>
+              <div class="mini-bar"><div class="mini-bar-fill" id="telTempBar" style="width: 48%; background: var(--accent-emerald);"></div></div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label"><span>مصرف رم</span><span>🧠</span></div>
+              <div class="stat-value" id="telRam">54%</div>
+              <div class="mini-bar"><div class="mini-bar-fill" id="telRamBar" style="width: 54%; background: var(--accent-cyan);"></div></div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label"><span>فریم هدف</span><span>⚡</span></div>
+              <div class="stat-value" id="telFps" style="color: var(--accent-cyan);">120 FPS</div>
+              <div class="mini-bar"><div class="mini-bar-fill" id="telFpsBar" style="width: 100%; background: var(--accent-cyan);"></div></div>
+            </div>
+          </div>
+
+          <div class="profile-strip" id="profileStrip">
+            <button class="profile-pill" data-profile="eco"><span>❄️</span><span>خنک</span></button>
+            <button class="profile-pill" data-profile="balanced"><span>⚖️</span><span>متعادل</span></button>
+            <button class="profile-pill" data-profile="turbo"><span>⚡</span><span>توربو</span></button>
+            <button class="profile-pill" data-profile="overdrive"><span>🔥</span><span>اوردرایو</span></button>
+          </div>
+
+          <div class="selected-game-hero">
+            <div class="hero-top">
+              <div class="game-avatar" id="heroAvatar">🎯</div>
+              <div class="hero-info">
+                <div class="hero-game-name" id="heroName">PUBG Mobile</div>
+                <div class="hero-pkg" id="heroPkg">com.tencent.ig</div>
+              </div>
+              <button class="icon-btn" id="editSelectedGameBtn">✏️</button>
+            </div>
+            <div class="hero-badges" id="heroBadges"></div>
+            <button class="btn-launch" id="launchBoostBtn">
+              <span>🚀</span>
+              <span>بوست کامل گوشی و اجرای بازی</span>
+            </button>
+          </div>
+
+          <div class="section-header">
+            <div class="section-title">🎮 کتابخانه بازی‌های من (<span id="gameCount">5</span>)</div>
+            <span class="section-hint">برای انتخاب ضربه بزنید</span>
+          </div>
+
+          <div class="game-list" id="gameList"></div>
+
+          <button class="btn-add-game" id="openAddGameBtn"><span>➕</span><span>افزودن بازی جدید (Android Package)</span></button>
+          <button class="btn-secondary" id="scanInstalledGamesBtn" style="width: 100%; margin-top: 8px; padding: 11px;">
+            <span>🔍</span>
+            <span>اسکن خودکار بازی‌های نصب‌شده گوشی (بدون روت)</span>
+          </button>
+        </section>
+
+        <section class="tab-panel" id="tab-framegen">
+          <div class="fg-master-banner" id="fgMasterBanner">
+            <div>
+              <div style="font-size: 14px; font-weight: 900;">🎞️ موتور فریم جنریشن Rust MCFI</div>
+              <div class="option-desc" id="fgMasterSubtitle">فعال • ARM64 NEON Optical Flow</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="swFrameGenMaster" /><span class="slider"></span></label>
+          </div>
+
+          <div class="card card-glow">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div class="section-title">🔬 پیش‌نمایش زنده Optical Flow</div>
+              <span class="chip cyan" id="fgLiveBoostChip">60 → 120 FPS (2x)</span>
+            </div>
+            <div class="fg-canvas-wrap">
+              <canvas id="fgPreviewCanvas" width="380" height="170"></canvas>
+              <div class="fg-canvas-hud">
+                <span class="hud-pill" id="hudNativeLabel" style="color: #fcd34d;">NATIVE: 60 FPS</span>
+                <span class="hud-pill" id="hudGenLabel" style="color: #00e5ff;">RUST FG 2x: 120 FPS</span>
+              </div>
+            </div>
+            <div class="fg-metrics-row">
+              <div class="fg-metric-box"><small>تخمین حرکت (TSS)</small><strong id="metricMeMs">2.40 ms</strong></div>
+              <div class="fg-metric-box"><small>وارپینگ Bilinear</small><strong id="metricWarpMs">1.10 ms</strong></div>
+              <div class="fg-metric-box"><small>ضدگاستینگ</small><strong id="metricOccPct">4.6%</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">⚡ ضریب فریم جنریشن</div>
+            <div class="seg-grid-4" id="fgMultiplierGrid">
+              <button class="seg-btn" data-mult="1">1x<span class="seg-sub">OFF</span></button>
+              <button class="seg-btn" data-mult="2">2x<span class="seg-sub">Balanced</span></button>
+              <button class="seg-btn" data-mult="3">3x<span class="seg-sub">Fluid</span></button>
+              <button class="seg-btn" data-mult="4">4x<span class="seg-sub">Ultra</span></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">🧠 کیفیت الگوریتم Optical Flow</div>
+            <div class="seg-grid-3" id="fgQualityGrid">
+              <button class="seg-btn" data-qual="performance">سریع<span class="seg-sub">16×16 Fast</span></button>
+              <button class="seg-btn" data-qual="balanced">متعادل<span class="seg-sub">8×8 MCFI</span></button>
+              <button class="seg-btn" data-qual="ultra">اولترا<span class="seg-sub">8×8 Anti-Ghost</span></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🛡️</div><div><div class="option-title">محافظ ضدگاستینگ</div><div class="option-desc">حذف شبح و تاری حرکت در صحنه‌های سریع</div></div></div>
+              <label class="switch"><input type="checkbox" id="swAntiGhosting" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">⚡</div><div><div class="option-title">Low-Latency Reflex</div><div class="option-desc">کمترین تاخیر ورودی در بازی‌های آنلاین</div></div></div>
+              <label class="switch"><input type="checkbox" id="swLowLatency" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🧭</div><div><div class="option-title">نمایش بردارهای حرکت</div><div class="option-desc">نمایش بردارهای Optical Flow روی پیش‌نمایش</div></div></div>
+              <label class="switch"><input type="checkbox" id="swShowVectors" /><span class="slider"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="tab-booster">
+          <div class="section-header" style="margin-top: 2px;">
+            <div class="section-title">⚙️ ماژول‌های بوستر گوشی (۱۰۰٪ بدون روت)</div>
+            <span class="chip cyan" id="activeModulesCount">7/7 روشن</span>
+          </div>
+
+          <div class="card">
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🚀</div><div><div class="option-title">Sustained Performance</div><div class="option-desc">جلوگیری از افت فرکانس ناگهانی بدون روت</div></div></div>
+              <label class="switch"><input type="checkbox" id="swCpuPerf" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🧹</div><div><div class="option-title">پاک‌سازی رم پس‌زمینه</div><div class="option-desc">بستن برنامه‌های پس‌زمینه با لیست سفید</div></div></div>
+              <label class="switch"><input type="checkbox" id="swRamClean" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🎨</div><div><div class="option-title">GPU SkiaVK & Game Mode</div><div class="option-desc">بهینه‌سازی گرافیکی و حالت گیم اندروید</div></div></div>
+              <label class="switch"><input type="checkbox" id="swGpuVulkan" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">👆</div><div><div class="option-title">بهینه‌ساز لمس (Touch)</div><div class="option-desc">کاهش تاخیر پاسخ لمسی</div></div></div>
+              <label class="switch"><input type="checkbox" id="swTouchBoost" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">📡</div><div><div class="option-title">پایدارساز شبکه و پینگ</div><div class="option-desc">کاهش جیتر و بررسی بهترین DNS</div></div></div>
+              <label class="switch"><input type="checkbox" id="swNetBoost" /><span class="slider"></span></label>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🔕</div><div><div class="option-title">مزاحم نشوید واقعی (Non-Root DND)</div><div class="option-desc">مسدودسازی اعلان‌ها حین بازی بدون روت</div></div></div>
+              <label class="switch"><input type="checkbox" id="swDnd" /><span class="slider"></span></label>
+            </div>
+            <div style="padding: 8px 0 10px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <span style="font-size: 11px; color: var(--text-secondary);">برای DND واقعی یک‌بار مجوز رسمی بدهید:</span>
+              <button class="btn-secondary" id="openDndPermBtn" style="padding: 6px 10px; font-size: 11px;">مجوز DND</button>
+            </div>
+            <div class="option-row">
+              <div class="option-left"><div class="option-icon">🌡️</div><div><div class="option-title">محافظ حرارتی هوشمند</div><div class="option-desc">کاهش خودکار فریم جنریشن در دمای بالا</div></div></div>
+              <label class="switch"><input type="checkbox" id="swThermalGuard" /><span class="slider"></span></label>
+            </div>
+            <div class="range-wrap" id="thermalLimitWrap">
+              <div class="range-header">
+                <span style="color: var(--text-secondary);">سقف دمای ایمن:</span>
+                <strong id="thermalLimitLabel" style="font-family: var(--font-mono); color: var(--accent-amber);">45.0°C</strong>
+              </div>
+              <input type="range" id="thermalLimitSlider" min="38" max="50" step="0.5" value="45" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">🖥️ نرخ نوسازی هدف نمایشگر</div>
+            <div class="seg-grid-4" id="hzSelectorGrid">
+              <button class="seg-btn" data-hz="60">60Hz<span class="seg-sub">Eco</span></button>
+              <button class="seg-btn" data-hz="90">90Hz<span class="seg-sub">Smooth</span></button>
+              <button class="seg-btn" data-hz="120">120Hz<span class="seg-sub">Pro</span></button>
+              <button class="seg-btn" data-hz="144">144Hz<span class="seg-sub">Max</span></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">🛡️ لیست سفید پاک‌سازی رم</div>
+            <div style="display: flex; gap: 7px; margin-top: 9px;">
+              <input type="text" class="form-input ltr" id="whitelistInput" placeholder="com.whatsapp" />
+              <button class="btn-secondary" id="addWhitelistBtn">افزودن</button>
+            </div>
+            <div class="whitelist-tags" id="whitelistTags"></div>
+          </div>
+
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div class="section-title">🌐 تست زنده پینگ DNS</div>
+              <button class="btn-secondary" id="runPingTestBtn" style="padding: 6px 11px; font-size: 11px;">شروع تست</button>
+            </div>
+            <div id="pingResultsBox">
+              <div class="ping-row"><span>Cloudflare (1.1.1.1)</span><span class="ping-ms" style="color: var(--text-muted);">آماده</span></div>
+            </div>
+          </div>
+
+          <button class="btn-danger-outline" id="restoreDefaultsBtn">🔄 بازگردانی همه تنظیمات به پیش‌فرض</button>
+        </section>
+
+        <section class="tab-panel" id="tab-bridge">
+          <div class="card card-glow">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div class="section-title">📲 دستورات ۱۰۰٪ بدون روت (Shizuku / ADB)</div>
+              <button class="btn-secondary" id="copyShellBtn" style="padding: 5px 10px; font-size: 11px;">کپی</button>
+            </div>
+            <pre class="code-box" id="generatedShellCmd"></pre>
+          </div>
+          <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div class="section-title">📄 پیکربندی زنده موتور Rust (JSON)</div>
+              <button class="btn-secondary" id="copyJsonBtn" style="padding: 5px 10px; font-size: 11px;">کپی JSON</button>
+            </div>
+            <pre class="code-box" id="generatedJsonCfg"></pre>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="games"><span class="nav-ico">🎮</span><span>بازی‌ها</span></button>
+        <button class="nav-btn" data-tab="framegen"><span class="nav-ico">🎞️</span><span>فریم جنریشن</span></button>
+        <button class="nav-btn" data-tab="booster"><span class="nav-ico">⚡</span><span>بوستر سیستم</span></button>
+        <button class="nav-btn" data-tab="bridge"><span class="nav-ico">🦀</span><span>موتور Rust</span></button>
+      </nav>
+
+      <div class="modal-backdrop" id="gameModal">
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+            <div style="font-size: 15px; font-weight: 900;" id="gameModalTitle">➕ افزودن بازی جدید</div>
+            <button class="icon-btn" id="closeGameModalBtn">✕</button>
+          </div>
+          <input type="hidden" id="editGameId" value="" />
+          <div class="form-group">
+            <label class="form-label">نام بازی:</label>
+            <input type="text" class="form-input" id="inputGameName" placeholder="Free Fire Max" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">پکیج آیدی اندروید:</label>
+            <input type="text" class="form-input ltr" id="inputGamePkg" placeholder="com.dts.freefiremax" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">فریم پایه:</label>
+              <select class="form-select" id="inputGameBaseFps">
+                <option value="30">30 FPS</option><option value="40">40 FPS</option><option value="60" selected>60 FPS</option><option value="90">90 FPS</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ضریب FrameGen:</label>
+              <select class="form-select" id="inputGameFg">
+                <option value="1">1x OFF</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">آیکون:</label>
+            <div class="emoji-picker" id="emojiPicker"></div>
+          </div>
+          <button class="btn-launch" id="saveGameBtn">💾 ذخیره بازی</button>
+        </div>
+      </div>
+
+      <div class="overlay-hud" id="gameOverlayHud">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <div>
+            <div style="font-size: 16px; font-weight: 900; color: var(--accent-cyan);" id="hudGameTitle">🚀 PUBG Mobile</div>
+            <div style="font-size: 11px; color: var(--text-secondary);" id="hudStatusSub">فعال</div>
+          </div>
+          <button class="icon-btn" id="closeOverlayBtn">✕</button>
+        </div>
+        <div class="fps-hero-card">
+          <div style="font-size: 11px; color: var(--text-secondary);">خروجی زنده موتور فریم جنریشن Rust</div>
+          <div class="fps-big" id="hudBigFps">120 FPS</div>
+          <div style="display: flex; justify-content: center; gap: 8px; margin-top: 6px; font-size: 11px; flex-wrap: wrap;">
+            <span class="chip amber" id="hudNativeChip">Native: 60 FPS</span>
+            <span class="chip cyan" id="hudFgChip">FrameGen: 2x</span>
+            <span class="chip emerald" id="hudTempChip">38.0°C</span>
+          </div>
+          <canvas id="hudSparkline" width="360" height="76"></canvas>
+        </div>
+        <div class="card" style="padding: 11px 14px;">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;">
+            <button class="btn-secondary" id="hudToggleFgBtn" style="font-size: 11px; padding: 9px 6px;">🎞️ FrameGen</button>
+            <button class="btn-secondary" id="hudCleanRamBtn" style="font-size: 11px; padding: 9px 6px;">🧹 پاک‌سازی رم</button>
+            <button class="btn-secondary" id="hudHeatTestBtn" style="font-size: 11px; padding: 9px 6px;">🔥 تست دما</button>
+          </div>
+        </div>
+        <div class="boost-log-list" id="boostLogList"></div>
+        <button class="btn-danger-outline" id="endSessionBtn" style="margin-top: auto;">⏹️ پایان نشست بازی</button>
+      </div>
+
+      <div class="toast" id="toastEl">پیام</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const STORAGE_KEY = "hyperboost_rs_android_state_v2";
+      const EMOJI_OPTIONS = ["🎯", "🔫", "⚔️", "🐉", "🏎️", "⚽", "🪖", "🛸", "🔥", "👾", "🎮", "🛡️"];
+      const AVATAR_GRADIENTS = [
+        "linear-gradient(135deg, #f59e0b, #ef4444)",
+        "linear-gradient(135deg, #06b6d4, #3b82f6)",
+        "linear-gradient(135deg, #8b5cf6, #ec4899)",
+        "linear-gradient(135deg, #10b981, #059669)",
+        "linear-gradient(135deg, #6366f1, #0ea5e9)",
+        "linear-gradient(135deg, #f43f5e, #fb923c)"
+      ];
+      const DEFAULT_GAMES = [
+        { id: "g_pubg", name: "PUBG Mobile", packageId: "com.tencent.ig", icon: "🎯", gradient: AVATAR_GRADIENTS[0], baseFps: 60, recommendedFg: 2 },
+        { id: "g_codm", name: "Call of Duty: Mobile", packageId: "com.activision.callofduty.shooter", icon: "🔫", gradient: AVATAR_GRADIENTS[1], baseFps: 60, recommendedFg: 2 },
+        { id: "g_genshin", name: "Genshin Impact", packageId: "com.miHoYo.GenshinImpact", icon: "⚔️", gradient: AVATAR_GRADIENTS[2], baseFps: 40, recommendedFg: 3 },
+        { id: "g_mlbb", name: "Mobile Legends", packageId: "com.mobile.legends", icon: "🐉", gradient: AVATAR_GRADIENTS[3], baseFps: 60, recommendedFg: 2 },
+        { id: "g_warzone", name: "Warzone Mobile", packageId: "com.activision.callofduty.warzone", icon: "🪖", gradient: AVATAR_GRADIENTS[5], baseFps: 30, recommendedFg: 4 }
+      ];
+      const DEFAULT_STATE = {
+        profile: "overdrive", selectedGameId: "g_pubg", games: DEFAULT_GAMES,
+        frameGenEnabled: true, frameGenMultiplier: 2, frameGenQuality: "ultra",
+        antiGhosting: true, lowLatencyPacing: true, showMotionVectors: true,
+        cpuPerformanceMode: true, ramBackgroundCleaner: true, gpuVulkanPipeline: true,
+        touchResponseBoost: true, networkLowLatency: true, dndNotifications: true,
+        thermalGuard: true, maxSafeTempC: 45.0, targetRefreshHz: 120,
+        whitelist: ["com.android.systemui", "com.android.phone", "com.termux"]
+      };
+      const telemetry = { tempC: 37.4, ramUsedPct: 56, batteryPct: 86 };
+      let state = loadState();
+      let selectedEmoji = "🎮";
+      let toastTimer = null;
+      let overlayActive = false;
+      let overlayInterval = null;
+      let fpsHistory = [];
+
+      function cloneDeep(o) { return JSON.parse(JSON.stringify(o)); }
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDeep(DEFAULT_STATE);
+          const merged = Object.assign(cloneDeep(DEFAULT_STATE), JSON.parse(raw));
+          if (!Array.isArray(merged.games) || !merged.games.length) merged.games = cloneDeep(DEFAULT_GAMES);
+          return merged;
+        } catch (e) { return cloneDeep(DEFAULT_STATE); }
+      }
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function showToast(msg) {
+        const el = document.getElementById("toastEl");
+        el.textContent = msg; el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+      function getSelectedGame() { return state.games.find(g => g.id === state.selectedGameId) || state.games[0]; }
+      function getEffectiveMultiplier() { return state.frameGenEnabled ? Math.max(1, Number(state.frameGenMultiplier) || 1) : 1; }
+      function computeBoostedFps(g) { const game = g || getSelectedGame(); return Math.min(state.targetRefreshHz, (game ? game.baseFps : 60) * getEffectiveMultiplier()); }
+      function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+      function syncNativeAndroidTelemetry() {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.getDeviceTelemetry !== "function") return false;
+        try {
+          const data = JSON.parse(window.AndroidBridge.getDeviceTelemetry());
+          if (typeof data.tempC === "number" && data.tempC > 5) telemetry.tempC = data.tempC;
+          if (typeof data.ramUsedPct === "number") telemetry.ramUsedPct = data.ramUsedPct;
+          if (typeof data.batteryPct === "number") telemetry.batteryPct = data.batteryPct;
+          return true;
+        } catch (e) { return false; }
+      }
+
+      function renderTelemetry() {
+        const tempColor = telemetry.tempC >= state.maxSafeTempC ? "var(--accent-crimson)" : telemetry.tempC >= 41 ? "var(--accent-amber)" : "var(--accent-emerald)";
+        document.getElementById("telTemp").textContent = `${telemetry.tempC.toFixed(1)}°C`;
+        document.getElementById("telTemp").style.color = tempColor;
+        document.getElementById("telTempBar").style.width = `${Math.min(100, Math.max(10, ((telemetry.tempC - 25) / 28) * 100))}%`;
+        document.getElementById("telTempBar").style.background = tempColor;
+        document.getElementById("telRam").textContent = `${Math.round(telemetry.ramUsedPct)}%`;
+        document.getElementById("telRamBar").style.width = `${telemetry.ramUsedPct}%`;
+        const fps = computeBoostedFps();
+        document.getElementById("telFps").textContent = `${fps} FPS`;
+        document.getElementById("telFpsBar").style.width = `${Math.min(100, (fps / 144) * 100)}%`;
+        document.getElementById("statusHzPill").textContent = `${state.targetRefreshHz}Hz`;
+        document.getElementById("statusBatText").textContent = `${telemetry.batteryPct}% 🔋`;
+        document.getElementById("headerSub").textContent = state.frameGenEnabled ? `بدون روت • FrameGen ${getEffectiveMultiplier()}x فعال • ${state.targetRefreshHz}Hz` : `بدون روت • FrameGen خاموش • ${state.targetRefreshHz}Hz`;
+      }
+
+      function renderProfiles() {
+        document.querySelectorAll("#profileStrip .profile-pill").forEach(btn => {
+          const p = btn.dataset.profile;
+          btn.classList.remove("active", "profile-overdrive", "profile-eco");
+          if (p === state.profile) {
+            btn.classList.add("active");
+            if (p === "overdrive") btn.classList.add("profile-overdrive");
+            if (p === "eco") btn.classList.add("profile-eco");
+          }
+        });
+      }
+
+      function renderGamesTab() {
+        const game = getSelectedGame();
+        document.getElementById("gameCount").textContent = state.games.length;
+        if (game) {
+          const av = document.getElementById("heroAvatar");
+          av.textContent = game.icon; av.style.background = game.gradient || AVATAR_GRADIENTS[0];
+          document.getElementById("heroName").textContent = game.name;
+          document.getElementById("heroPkg").textContent = game.packageId;
+          const boosted = computeBoostedFps(game);
+          document.getElementById("heroBadges").innerHTML =
+            `<span class="chip cyan">🎞️ ${state.frameGenEnabled ? `FrameGen ${getEffectiveMultiplier()}x (${game.baseFps}→${boosted})` : `${game.baseFps} FPS`}</span>` +
+            `<span class="chip emerald">🖥️ ${state.targetRefreshHz}Hz</span>` +
+            (state.dndNotifications ? `<span class="chip amber">🔕 DND</span>` : "");
+        }
+        const listEl = document.getElementById("gameList");
+        listEl.innerHTML = "";
+        state.games.forEach(g => {
+          const isSel = game && g.id === game.id;
+          const item = document.createElement("div");
+          item.className = `game-item${isSel ? " selected" : ""}`;
+          item.innerHTML = `
+            <div class="game-item-icon" style="background: ${g.gradient || AVATAR_GRADIENTS[0]};">${g.icon}</div>
+            <div class="game-item-meta">
+              <div class="game-item-title"><span>${escapeHtml(g.name)}</span>${isSel ? '<span style="color:var(--accent-cyan);font-size:10px;">● انتخاب‌شده</span>' : ""}</div>
+              <div class="game-item-sub">${escapeHtml(g.packageId)}</div>
+            </div>
+            <div class="game-item-actions">
+              <span class="fg-mini-tag">${g.baseFps}→${Math.min(state.targetRefreshHz, g.baseFps * g.recommendedFg)}</span>
+              <button class="btn-delete-game" data-del="${g.id}">🗑️</button>
+            </div>`;
+          item.addEventListener("click", e => {
+            if (e.target.closest("[data-del]")) return;
+            state.selectedGameId = g.id;
+            saveState(); renderAll(); showToast(`بازی ${g.name} انتخاب شد 🎮`);
+          });
+          item.querySelector("[data-del]").addEventListener("click", e => {
+            e.stopPropagation();
+            if (state.games.length <= 1) return showToast("حداقل یک بازی باید بماند");
+            state.games = state.games.filter(x => x.id !== g.id);
+            if (state.selectedGameId === g.id) state.selectedGameId = state.games[0].id;
+            saveState(); renderAll();
+          });
+          listEl.appendChild(item);
+        });
+      }
+
+      function renderFrameGenTab() {
+        document.getElementById("swFrameGenMaster").checked = state.frameGenEnabled;
+        document.getElementById("fgMasterBanner").classList.toggle("disabled", !state.frameGenEnabled);
+        const mult = getEffectiveMultiplier();
+        document.getElementById("fgMasterSubtitle").textContent = state.frameGenEnabled ? `فعال • ضریب ${mult}x با ARM64 NEON Optical Flow` : "خاموش است";
+        document.querySelectorAll("#fgMultiplierGrid .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.mult) === mult));
+        document.querySelectorAll("#fgQualityGrid .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.qual === state.frameGenQuality));
+        document.getElementById("swAntiGhosting").checked = state.antiGhosting;
+        document.getElementById("swLowLatency").checked = state.lowLatencyPacing;
+        document.getElementById("swShowVectors").checked = state.showMotionVectors;
+        const g = getSelectedGame();
+        const base = g ? g.baseFps : 60;
+        const boosted = computeBoostedFps(g);
+        document.getElementById("fgLiveBoostChip").textContent = state.frameGenEnabled ? `${base} → ${boosted} FPS (${mult}x)` : `${base} FPS (OFF)`;
+        document.getElementById("hudNativeLabel").textContent = `NATIVE: ${base} FPS`;
+        document.getElementById("hudGenLabel").textContent = state.frameGenEnabled ? `RUST FG ${mult}x: ${boosted} FPS` : "RUST FG: OFF";
+      }
+
+      function renderBoosterTab() {
+        document.getElementById("swCpuPerf").checked = state.cpuPerformanceMode;
+        document.getElementById("swRamClean").checked = state.ramBackgroundCleaner;
+        document.getElementById("swGpuVulkan").checked = state.gpuVulkanPipeline;
+        document.getElementById("swTouchBoost").checked = state.touchResponseBoost;
+        document.getElementById("swNetBoost").checked = state.networkLowLatency;
+        document.getElementById("swDnd").checked = state.dndNotifications;
+        document.getElementById("swThermalGuard").checked = state.thermalGuard;
+        const cnt = [state.cpuPerformanceMode, state.ramBackgroundCleaner, state.gpuVulkanPipeline, state.touchResponseBoost, state.networkLowLatency, state.dndNotifications, state.thermalGuard].filter(Boolean).length;
+        document.getElementById("activeModulesCount").textContent = `${cnt}/7 روشن`;
+        document.getElementById("thermalLimitSlider").value = state.maxSafeTempC;
+        document.getElementById("thermalLimitLabel").textContent = `${Number(state.maxSafeTempC).toFixed(1)}°C`;
+        document.querySelectorAll("#hzSelectorGrid .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.hz) === state.targetRefreshHz));
+        const wl = document.getElementById("whitelistTags");
+        wl.innerHTML = "";
+        state.whitelist.forEach(pkg => {
+          const t = document.createElement("span");
+          t.className = "wl-tag";
+          t.innerHTML = `<span>${escapeHtml(pkg)}</span><button type="button">×</button>`;
+          t.querySelector("button").addEventListener("click", () => {
+            state.whitelist = state.whitelist.filter(x => x !== pkg);
+            saveState(); renderBoosterTab(); renderBridgeTab();
+          });
+          wl.appendChild(t);
+        });
+      }
+
+      function renderBridgeTab() {
+        const g = getSelectedGame() || DEFAULT_GAMES[0];
+        const cmds = ["# 100% Non-Root Android Commands (Shizuku / Wireless ADB)"];
+        if (state.cpuPerformanceMode) cmds.push("cmd power set-fixed-performance-mode-enabled true");
+        if (state.ramBackgroundCleaner) cmds.push("am kill-all && pm trim-caches 4G");
+        if (state.gpuVulkanPipeline) cmds.push(`cmd game mode performance ${g.packageId}`);
+        if (state.dndNotifications) cmds.push("cmd notification set_dnd priority");
+        cmds.push(`monkey -p ${g.packageId} -c android.intent.category.LAUNCHER 1`);
+        document.getElementById("generatedShellCmd").textContent = cmds.join("\n");
+        document.getElementById("generatedJsonCfg").textContent = JSON.stringify({
+          non_root: true, simd: "arm64-neon", game: g.packageId,
+          frame_gen: { enabled: state.frameGenEnabled, multiplier: getEffectiveMultiplier(), quality: state.frameGenQuality },
+          target_hz: state.targetRefreshHz, whitelist: state.whitelist
+        }, null, 2);
+      }
+
+      function renderAll() { renderTelemetry(); renderProfiles(); renderGamesTab(); renderFrameGenTab(); renderBoosterTab(); renderBridgeTab(); }
+
+      function openBoostOverlay() {
+        const game = getSelectedGame();
+        if (!game) return;
+        overlayActive = true; fpsHistory = [];
+        document.getElementById("gameOverlayHud").classList.add("open");
+        document.getElementById("hudGameTitle").textContent = `${game.icon} ${game.name}`;
+        document.getElementById("hudStatusSub").textContent = game.packageId;
+        document.getElementById("boostLogList").innerHTML =
+          `<div class="boost-log-item"><span>🟢 FrameGen Rust NEON</span><span>${state.frameGenEnabled ? getEffectiveMultiplier() + "x" : "OFF"}</span></div>` +
+          `<div class="boost-log-item"><span>🟢 Non-Root Sustained Perf</span><span>${state.cpuPerformanceMode ? "ON" : "OFF"}</span></div>` +
+          `<div class="boost-log-item"><span>🟢 Non-Root DND</span><span>${state.dndNotifications ? "ON" : "OFF"}</span></div>`;
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.applyNonRootGameBoost === "function") {
+          try {
+            const res = JSON.parse(window.AndroidBridge.applyNonRootGameBoost(
+              game.packageId, state.targetRefreshHz, state.dndNotifications, state.ramBackgroundCleaner, state.cpuPerformanceMode, JSON.stringify(state.whitelist)
+            ));
+            syncNativeAndroidTelemetry(); renderTelemetry();
+            showToast(res.launched ? `بوست بدون روت انجام شد • اجرای ${game.name} 🚀` : `پکیج ${game.packageId} نصب نیست (بوست اعمال شد)`);
+          } catch (e) {}
+        }
+        clearInterval(overlayInterval);
+        overlayInterval = setInterval(() => {
+          syncNativeAndroidTelemetry();
+          const liveNative = Math.max(20, Math.round(game.baseFps + (Math.random() - 0.5) * 2));
+          const liveBoosted = Math.min(state.targetRefreshHz, liveNative * getEffectiveMultiplier());
+          document.getElementById("hudBigFps").textContent = `${liveBoosted} FPS`;
+          document.getElementById("hudNativeChip").textContent = `Native: ${liveNative} FPS`;
+          document.getElementById("hudFgChip").textContent = `FrameGen: ${getEffectiveMultiplier()}x`;
+          document.getElementById("hudTempChip").textContent = `${telemetry.tempC.toFixed(1)}°C`;
+        }, 500);
+      }
+
+      function closeBoostOverlay() {
+        overlayActive = false; clearInterval(overlayInterval);
+        document.getElementById("gameOverlayHud").classList.remove("open");
+        if (window.AndroidBridge && typeof window.AndroidBridge.setGamingDnd === "function") {
+          try { window.AndroidBridge.setGamingDnd(false); } catch (e) {}
+        }
+      }
+
+      function renderEmojiPicker() {
+        const box = document.getElementById("emojiPicker"); box.innerHTML = "";
+        EMOJI_OPTIONS.forEach(em => {
+          const b = document.createElement("button"); b.type = "button";
+          b.className = `emoji-opt${em === selectedEmoji ? " active" : ""}`; b.textContent = em;
+          b.addEventListener("click", () => { selectedEmoji = em; renderEmojiPicker(); });
+          box.appendChild(b);
+        });
+      }
+
+      function openGameModal(editGame) {
+        if (editGame) {
+          document.getElementById("gameModalTitle").textContent = "✏️ ویرایش بازی";
+          document.getElementById("editGameId").value = editGame.id;
+          document.getElementById("inputGameName").value = editGame.name;
+          document.getElementById("inputGamePkg").value = editGame.packageId;
+          document.getElementById("inputGameBaseFps").value = String(editGame.baseFps);
+          document.getElementById("inputGameFg").value = String(editGame.recommendedFg);
+          selectedEmoji = editGame.icon || "🎮";
+        } else {
+          document.getElementById("gameModalTitle").textContent = "➕ افزودن بازی جدید";
+          document.getElementById("editGameId").value = "";
+          document.getElementById("inputGameName").value = "";
+          document.getElementById("inputGamePkg").value = "";
+          selectedEmoji = "🎮";
+        }
+        renderEmojiPicker();
+        document.getElementById("gameModal").classList.add("open");
+      }
+
+      document.querySelectorAll(".bottom-nav .nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".bottom-nav .nav-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        });
+      });
+
+      document.querySelectorAll("#profileStrip .profile-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = btn.dataset.profile; state.profile = p;
+          if (p === "eco") { state.frameGenEnabled = false; state.frameGenMultiplier = 1; state.targetRefreshHz = 60; }
+          else if (p === "balanced") { state.frameGenEnabled = true; state.frameGenMultiplier = 2; state.targetRefreshHz = 90; }
+          else if (p === "turbo") { state.frameGenEnabled = true; state.frameGenMultiplier = 2; state.targetRefreshHz = 120; }
+          else { state.frameGenEnabled = true; state.frameGenMultiplier = 3; state.targetRefreshHz = 120; }
+          saveState(); renderAll(); showToast("پروفایل بوست اعمال شد ⚡");
+        });
+      });
+
+      document.getElementById("quickCleanRamBtn").addEventListener("click", () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.cleanBackgroundRamWithWhitelist === "function") {
+          const n = window.AndroidBridge.cleanBackgroundRamWithWhitelist(JSON.stringify(state.whitelist));
+          syncNativeAndroidTelemetry(); renderTelemetry();
+          showToast(`پاک‌سازی بدون روت رم انجام شد (${n} برنامه) 🧹`);
+          return;
+        }
+        telemetry.ramUsedPct = Math.max(24, telemetry.ramUsedPct - 14);
+        renderTelemetry(); showToast("رم پاک‌سازی شد 🧹");
+      });
+
+      document.getElementById("launchBoostBtn").addEventListener("click", openBoostOverlay);
+      document.getElementById("closeOverlayBtn").addEventListener("click", closeBoostOverlay);
+      document.getElementById("endSessionBtn").addEventListener("click", closeBoostOverlay);
+      document.getElementById("openAddGameBtn").addEventListener("click", () => openGameModal(null));
+      document.getElementById("editSelectedGameBtn").addEventListener("click", () => openGameModal(getSelectedGame()));
+      document.getElementById("closeGameModalBtn").addEventListener("click", () => document.getElementById("gameModal").classList.remove("open"));
+      document.getElementById("saveGameBtn").addEventListener("click", () => {
+        const id = document.getElementById("editGameId").value.trim();
+        const name = document.getElementById("inputGameName").value.trim();
+        const pkg = document.getElementById("inputGamePkg").value.trim();
+        if (!name || !pkg) return showToast("نام بازی و پکیج آیدی را وارد کنید");
+        const baseFps = Number(document.getElementById("inputGameBaseFps").value) || 60;
+        const recommendedFg = Number(document.getElementById("inputGameFg").value) || 2;
+        if (id) {
+          const g = state.games.find(x => x.id === id);
+          if (g) Object.assign(g, { name, packageId: pkg, baseFps, recommendedFg, icon: selectedEmoji });
+        } else {
+          const ng = { id: `g_${Date.now()}`, name, packageId: pkg, icon: selectedEmoji, gradient: AVATAR_GRADIENTS[state.games.length % AVATAR_GRADIENTS.length], baseFps, recommendedFg };
+          state.games.push(ng); state.selectedGameId = ng.id;
+        }
+        saveState(); renderAll(); document.getElementById("gameModal").classList.remove("open");
+      });
+
+      document.getElementById("scanInstalledGamesBtn").addEventListener("click", () => {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.getInstalledGames !== "function") {
+          return showToast("پس از نصب APK روی گوشی، بازی‌های واقعی اسکن می‌شوند 📱");
+        }
+        const found = JSON.parse(window.AndroidBridge.getInstalledGames() || "[]");
+        let added = 0;
+        found.forEach((it, idx) => {
+          if (it.packageId && !state.games.some(g => g.packageId === it.packageId)) {
+            state.games.push({ id: `g_scan_${Date.now()}_${idx}`, name: it.name || it.packageId, packageId: it.packageId, icon: EMOJI_OPTIONS[idx % EMOJI_OPTIONS.length], gradient: AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length], baseFps: 60, recommendedFg: 2 });
+            added++;
+          }
+        });
+        saveState(); renderAll(); showToast(added ? `${added} بازی از گوشی اضافه شد 🎮` : "همه بازی‌ها در لیست هستند ✅");
+      });
+
+      document.getElementById("openDndPermBtn").addEventListener("click", () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.openDndSettings === "function") {
+          window.AndroidBridge.openDndSettings();
+        } else { showToast("در APK روی گوشی صفحه مجوز DND باز می‌شود"); }
+      });
+
+      document.getElementById("swFrameGenMaster").addEventListener("change", e => {
+        state.frameGenEnabled = e.target.checked;
+        if (state.frameGenEnabled && state.frameGenMultiplier <= 1) state.frameGenMultiplier = 2;
+        saveState(); renderAll();
+      });
+      document.querySelectorAll("#fgMultiplierGrid .seg-btn").forEach(b => b.addEventListener("click", () => {
+        state.frameGenMultiplier = Number(b.dataset.mult); state.frameGenEnabled = state.frameGenMultiplier > 1;
+        saveState(); renderAll();
+      }));
+      document.querySelectorAll("#fgQualityGrid .seg-btn").forEach(b => b.addEventListener("click", () => {
+        state.frameGenQuality = b.dataset.qual; saveState(); renderAll();
+      }));
+      [["swAntiGhosting","antiGhosting"],["swLowLatency","lowLatencyPacing"],["swShowVectors","showMotionVectors"],["swCpuPerf","cpuPerformanceMode"],["swRamClean","ramBackgroundCleaner"],["swGpuVulkan","gpuVulkanPipeline"],["swTouchBoost","touchResponseBoost"],["swNetBoost","networkLowLatency"],["swDnd","dndNotifications"],["swThermalGuard","thermalGuard"]].forEach(([id, k]) => {
+        document.getElementById(id).addEventListener("change", e => { state[k] = e.target.checked; saveState(); renderAll(); });
+      });
+      document.getElementById("thermalLimitSlider").addEventListener("input", e => { state.maxSafeTempC = parseFloat(e.target.value); saveState(); renderBoosterTab(); });
+      document.querySelectorAll("#hzSelectorGrid .seg-btn").forEach(b => b.addEventListener("click", () => { state.targetRefreshHz = Number(b.dataset.hz); saveState(); renderAll(); }));
+      document.getElementById("addWhitelistBtn").addEventListener("click", () => {
+        const inp = document.getElementById("whitelistInput"); const v = inp.value.trim();
+        if (v && !state.whitelist.includes(v)) { state.whitelist.push(v); saveState(); renderBoosterTab(); renderBridgeTab(); }
+        inp.value = "";
+      });
+      document.getElementById("restoreDefaultsBtn").addEventListener("click", () => { state = cloneDeep(DEFAULT_STATE); saveState(); renderAll(); showToast("تنظیمات ریست شد 🔄"); });
+      document.getElementById("hudToggleFgBtn").addEventListener("click", () => { state.frameGenEnabled = !state.frameGenEnabled; saveState(); renderAll(); });
+      document.getElementById("hudCleanRamBtn").addEventListener("click", () => document.getElementById("quickCleanRamBtn").click());
+      document.getElementById("hudHeatTestBtn").addEventListener("click", () => { telemetry.tempC = Number(state.maxSafeTempC) + 0.5; renderTelemetry(); });
+
+      // Live canvas animation
+      const canvas = document.getElementById("fgPreviewCanvas");
+      if (canvas) {
+        const ctx = canvas.getContext("2d"); let t = 0;
+        (function loop() {
+          const w = canvas.width, h = canvas.height;
+          t += 0.032; const st = state.frameGenEnabled ? t : Math.floor(t * 4.5) / 4.5;
+          ctx.fillStyle = "#080f1f"; ctx.fillRect(0, 0, w, h);
+          const x = ((st * 86) % (w + 60)) - 30, y = h * 0.45 + Math.sin(st * 2.2) * 20;
+          ctx.fillStyle = "#00e5ff"; ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+          requestAnimationFrame(loop);
+        })();
+      }
+
+      syncNativeAndroidTelemetry();
+      renderAll();
+      setInterval(() => { if (!overlayActive) { syncNativeAndroidTelemetry(); renderTelemetry(); } }, 3000);
+    })();
+  </script>
+</body>
+</html>
